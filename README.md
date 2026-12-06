@@ -6,6 +6,8 @@ KeyLauncher для кнопочного телефона **Ctyon CT07**: Android
 > Это отдельный репозиторий проекта [Ctyon CT07](https://github.com/karpfish2/ct07): остальные приложения,
 > деблоатер и документация — в главном репозитории.
 
+<img src="docs/screenshot.png" width="240" alt="KeyLauncher на CT07">
+
 ## Возможности и управление
 
 Лаунчер в стиле Material You, примерно 5 МБ PSS против 14–20 МБ у стокового.
