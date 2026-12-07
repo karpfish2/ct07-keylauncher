@@ -39,6 +39,10 @@ final class Prefs {
     boolean dialDigits() { return sp.getBoolean("dial_digits", false); }
     void dialDigits(boolean v) { sp.edit().putBoolean("dial_digits", v).apply(); }
 
+    /** Листание страниц клавишами * и # (по умолчанию выключено). */
+    boolean starPoundPages() { return sp.getBoolean("star_pound_pages", false); }
+    void starPoundPages(boolean v) { sp.edit().putBoolean("star_pound_pages", v).apply(); }
+
     boolean hideStatusBar() { return sp.getBoolean("hide_status", false); }
     void hideStatusBar(boolean v) { sp.edit().putBoolean("hide_status", v).apply(); }
 

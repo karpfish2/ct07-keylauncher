@@ -45,7 +45,7 @@ public final class LauncherActivity extends Activity {
     // пункты «Настройки»
     private static final int S_COLOR = 1, S_THEME = 2, S_WALLPAPER = 3, S_DIGITS = 4,
             S_STATUS = 5, S_SORT = 6, S_GRID = 7, S_ICONS = 8, S_FONT = 9, S_REDLOCK = 10,
-            S_SHAPE = 11;
+            S_SHAPE = 11, S_PAGES = 12;
 
     static final float[] FONT_SCALES = {0.88f, 1f, 1.15f, 1.3f};
     private static final String[] FONT_NAMES = {"Мелкий", "Обычный", "Крупный", "Огромный"};
@@ -319,8 +319,12 @@ public final class LauncherActivity extends Activity {
             case KeyEvent.KEYCODE_SOFT_RIGHT:
                 if (first) closeBackgroundApps();
                 return true;
-            case KeyEvent.KEYCODE_STAR: home.flipPage(-1); return true;
-            case KeyEvent.KEYCODE_POUND: home.flipPage(1); return true;
+            case KeyEvent.KEYCODE_STAR:
+                if (prefs.starPoundPages()) home.flipPage(-1);
+                return true;
+            case KeyEvent.KEYCODE_POUND:
+                if (prefs.starPoundPages()) home.flipPage(1);
+                return true;
             case KeyEvent.KEYCODE_CALL:
                 if (first) openDialer(null);
                 return true;
@@ -476,6 +480,7 @@ public final class LauncherActivity extends Activity {
         m.add(S_THEME, "Тема").value = prefs.dark() ? "Тёмная" : "Светлая";
         m.add(S_WALLPAPER, "Обои").value = prefs.wallpaper() ? "Показывать" : "Нет";
         m.add(S_DIGITS, "Цифры 1–9").value = prefs.dialDigits() ? "Набор номера" : "Запуск";
+        m.add(S_PAGES, "Листание * / #").value = prefs.starPoundPages() ? "Включено" : "Выключено";
         m.add(S_STATUS, "Строка состояния").value = prefs.hideStatusBar() ? "Скрыта" : "Видна";
         m.add(S_SORT, "Порядок").value = prefs.customOrder() ? "Свой" : "По алфавиту";
         m.select(sel);
@@ -544,6 +549,7 @@ public final class LauncherActivity extends Activity {
                     case S_FONT: prefs.fontLevel((prefs.fontLevel() + 1) % FONT_SCALES.length); break;
                     case S_WALLPAPER: prefs.wallpaper(!prefs.wallpaper()); break;
                     case S_DIGITS: prefs.dialDigits(!prefs.dialDigits()); break;
+                    case S_PAGES: prefs.starPoundPages(!prefs.starPoundPages()); break;
                     case S_STATUS: prefs.hideStatusBar(!prefs.hideStatusBar()); break;
                     case S_SORT:
                         if (prefs.customOrder()) {
