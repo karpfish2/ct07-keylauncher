@@ -5,6 +5,9 @@ import android.content.pm.PackageManager;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
 import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.util.LruCache;
@@ -25,7 +28,8 @@ final class IconCache {
     private final LruCache<String, Bitmap> cache = new LruCache<>(40);
     private final HashSet<String> pending = new HashSet<>();
     private int size;
-    private boolean themed;
+    private int style = Prefs.ICONS_THEMED;
+    private int shape = IconShape.CIRCLE;
     private int generation;
     Runnable onLoaded;
 
@@ -36,16 +40,13 @@ final class IconCache {
         this.main = main;
     }
 
-    void configure(int s, boolean themed) {
-        if (s != size || themed != this.themed) {
+    void configure(int s, int style, int shape) {
+        if (s != size || style != this.style || shape != this.shape) {
             size = s;
-            this.themed = themed;
+            this.style = style;
+            this.shape = shape;
             clear();
         }
-    }
-
-    boolean themed() {
-        return themed;
     }
 
     void clear() {
@@ -62,15 +63,18 @@ final class IconCache {
     }
 
     void request(final AppRepository.App a) {
-        if (size <= 0 || (themed && a.glyph == 0)) return;
+        if (size <= 0 || (style == Prefs.ICONS_THEMED && a.glyph == 0)) return;
         if (pending.contains(a.key) || cache.get(a.key) != null) return;
         pending.add(a.key);
-        final int s = size, gen = generation, glyph = themed ? a.glyph : 0;
+        final int s = size, gen = generation;
+        final int glyph = style == Prefs.ICONS_THEMED ? a.glyph : 0;
+        final boolean mask = style == Prefs.ICONS_ORIGINAL;
+        final int iconShape = shape;
         final ComponentName cn = a.cn;
         worker.post(new Runnable() {
             @Override
             public void run() {
-                final Bitmap b = glyph != 0 ? renderGlyph(glyph, s) : renderIcon(cn, s);
+                final Bitmap b = glyph != 0 ? renderGlyph(glyph, s) : renderIcon(cn, s, mask, iconShape);
                 main.post(new Runnable() {
                     @Override
                     public void run() {
@@ -84,14 +88,21 @@ final class IconCache {
         });
     }
 
-    private Bitmap renderIcon(ComponentName cn, int s) {
+    private Bitmap renderIcon(ComponentName cn, int s, boolean mask, int shape) {
         Drawable d;
         try {
             d = pm.getActivityIcon(cn);
         } catch (Exception e) {
             d = pm.getDefaultActivityIcon();
         }
-        return draw(d, s);
+        Bitmap b = draw(d, s);
+        if (!mask) return b;
+        Canvas c = new Canvas(b);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
+        IconShape.draw(c, 0, 0, s, s, shape, p);
+        p.setXfermode(null);
+        return b;
     }
 
     private Bitmap renderGlyph(int id, int s) {

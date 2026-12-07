@@ -44,10 +44,13 @@ public final class LauncherActivity extends Activity {
             O_HIDDEN = 5, O_SETTINGS = 6, O_SYSTEM = 7;
     // пункты «Настройки»
     private static final int S_COLOR = 1, S_THEME = 2, S_WALLPAPER = 3, S_DIGITS = 4,
-            S_STATUS = 5, S_SORT = 6, S_GRID = 7, S_ICONS = 8, S_FONT = 9, S_REDLOCK = 10;
+            S_STATUS = 5, S_SORT = 6, S_GRID = 7, S_ICONS = 8, S_FONT = 9, S_REDLOCK = 10,
+            S_SHAPE = 11;
 
     static final float[] FONT_SCALES = {0.88f, 1f, 1.15f, 1.3f};
     private static final String[] FONT_NAMES = {"Мелкий", "Обычный", "Крупный", "Огромный"};
+    private static final String[] ICON_NAMES = {"Material You", "Цветные", "Как в Android"};
+    private static final String[] SHAPE_NAMES = {"Круг", "Скруглённый", "Квадрат", "Капля"};
 
     private Prefs prefs;
     private HomeView home;
@@ -261,7 +264,7 @@ public final class LauncherActivity extends Activity {
         home.wallpaper = prefs.wallpaper();
         home.setFontScale(FONT_SCALES[prefs.fontLevel()]);
         int n = prefs.grid3() ? 3 : 2;
-        home.setGrid(n, n, prefs.themedIcons());
+        home.setGrid(n, n, prefs.iconStyle(), prefs.iconShape());
         home.clampFocus();
 
         Window w = getWindow();
@@ -464,7 +467,11 @@ public final class LauncherActivity extends Activity {
         c.swatch = ThemeColors.SEEDS[s];
         m.add(S_GRID, "Сетка").value = prefs.grid3() ? "3×3" : "2×2";
         m.add(S_FONT, "Шрифт").value = FONT_NAMES[prefs.fontLevel()];
-        m.add(S_ICONS, "Иконки").value = prefs.themedIcons() ? "Material You" : "Оригинальные";
+        int style = prefs.iconStyle();
+        m.add(S_ICONS, "Стиль иконок").value = ICON_NAMES[style];
+        MenuOverlay.Item shape = m.add(S_SHAPE, "Форма иконок");
+        shape.value = style == Prefs.ICONS_ANDROID ? "Без фона" : SHAPE_NAMES[prefs.iconShape()];
+        shape.enabled = style != Prefs.ICONS_ANDROID;
         m.add(S_REDLOCK, "Красная кнопка").value = prefs.redKeyLock() ? "Блокировка" : "Только домой";
         m.add(S_THEME, "Тема").value = prefs.dark() ? "Тёмная" : "Светлая";
         m.add(S_WALLPAPER, "Обои").value = prefs.wallpaper() ? "Показывать" : "Нет";
@@ -531,7 +538,8 @@ public final class LauncherActivity extends Activity {
                     case S_COLOR: home.menu = buildColors(m); break;
                     case S_THEME: prefs.dark(!prefs.dark()); break;
                     case S_GRID: prefs.grid3(!prefs.grid3()); break;
-                    case S_ICONS: prefs.themedIcons(!prefs.themedIcons()); break;
+                    case S_ICONS: prefs.iconStyle((prefs.iconStyle() + 1) % ICON_NAMES.length); break;
+                    case S_SHAPE: prefs.iconShape((prefs.iconShape() + 1) % SHAPE_NAMES.length); break;
                     case S_REDLOCK: prefs.redKeyLock(!prefs.redKeyLock()); break;
                     case S_FONT: prefs.fontLevel((prefs.fontLevel() + 1) % FONT_SCALES.length); break;
                     case S_WALLPAPER: prefs.wallpaper(!prefs.wallpaper()); break;

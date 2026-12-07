@@ -28,7 +28,8 @@ final class HomeView extends View {
     static final int UP = 0, DOWN = 1, LEFT = 2, RIGHT = 3;
 
     int cols = 2, rows = 2, perPage = 4;
-    boolean themedIcons = true;
+    int iconStyle = Prefs.ICONS_THEMED;
+    int iconShape = IconShape.CIRCLE;
 
     private final float d, baseSp;
     private float sp;
@@ -62,6 +63,7 @@ final class HomeView extends View {
     private final Typeface medium = Typeface.create("sans-serif-medium", Typeface.NORMAL);
     private final RectF r = new RectF();
     private final Path bolt = new Path();
+    private final Path iconPath = new Path();
 
     private float headerH, softH, dotsH, cellW, cellH, circleR;
     private int iconPx, labelW;
@@ -95,12 +97,13 @@ final class HomeView extends View {
         invalidate();
     }
 
-    void setGrid(int c, int r, boolean themed) {
-        if (c == cols && r == rows && themed == themedIcons) return;
+    void setGrid(int c, int r, int style, int shape) {
+        if (c == cols && r == rows && style == iconStyle && shape == iconShape) return;
         cols = c;
         rows = r;
         perPage = c * r;
-        themedIcons = themed;
+        iconStyle = style;
+        iconShape = shape;
         relayout();
         invalidate();
     }
@@ -188,10 +191,12 @@ final class HomeView extends View {
         label.setTextSize((big ? 17 : 13) * sp);
         float labelH = (big ? 50 : 38) * d * fontScale;
         circleR = Math.max(12 * d, Math.min((big ? 40 : 26) * d, (cellH - labelH - 10 * d) / 2f));
-        // Глиф Material You — ~56% круга, оригинальная иконка — ~76%.
-        iconPx = Math.round(circleR * 2 * (themedIcons ? 0.56f : 0.76f));
+        // Глиф Material You меньше подложки; в режиме Android фона нет вовсе.
+        float iconRatio = iconStyle == Prefs.ICONS_THEMED ? 0.56f
+                : iconStyle == Prefs.ICONS_ANDROID ? 0.96f : 0.78f;
+        iconPx = Math.round(circleR * 2 * iconRatio);
         labelW = (int) (cellW - 10 * d);
-        icons.configure(iconPx, themedIcons);
+        icons.configure(iconPx, iconStyle, iconShape);
         resetLayouts();
     }
 
@@ -318,23 +323,25 @@ final class HomeView extends View {
                 }
             }
 
-            int glyphColor;
-            if (themedIcons) {
-                // Themed icons: тональный круг + однотонный глиф; в фокусе — инверсия.
-                fill.setColor(f ? t.primary : t.primaryContainer);
-                glyphColor = f ? t.onPrimary : t.onPrimaryContainer;
-            } else {
-                fill.setColor(f ? t.surface : t.surfaceContainerHigh);
-                glyphColor = 0xFF000000;
+            int glyphColor = 0xFF000000;
+            if (iconStyle != Prefs.ICONS_ANDROID) {
+                if (iconStyle == Prefs.ICONS_THEMED) {
+                    // Themed icons: тональная подложка + однотонный глиф; в фокусе — инверсия.
+                    fill.setColor(f ? t.primary : t.primaryContainer);
+                    glyphColor = f ? t.onPrimary : t.onPrimaryContainer;
+                } else {
+                    fill.setColor(f ? t.surface : t.surfaceContainerHigh);
+                }
+                if (wallpaper && !f) fill.setColor(ThemeColors.withAlpha(fill.getColor(), 0xD8));
+                IconShape.draw(c, cx - circleR, cy - circleR, cx + circleR, cy + circleR,
+                        iconShape, fill, iconPath);
             }
-            if (wallpaper && !f) fill.setColor(ThemeColors.withAlpha(fill.getColor(), 0xD8));
-            c.drawCircle(cx, cy, circleR, fill);
 
             Bitmap b = icons.get(a);
             if (b != null) {
                 bmp.setColor(glyphColor);
                 c.drawBitmap(b, cx - b.getWidth() / 2f, cy - b.getHeight() / 2f, bmp);
-            } else if (themedIcons && a.glyph == 0) {
+            } else if (iconStyle == Prefs.ICONS_THEMED && a.glyph == 0) {
                 text.setTypeface(medium);
                 text.setTextSize(circleR * 0.95f);
                 text.setTextAlign(Paint.Align.CENTER);

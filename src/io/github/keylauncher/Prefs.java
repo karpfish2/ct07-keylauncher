@@ -12,6 +12,8 @@ import java.util.List;
 import java.util.Set;
 
 final class Prefs {
+    static final int ICONS_THEMED = 0, ICONS_ORIGINAL = 1, ICONS_ANDROID = 2;
+
     private final SharedPreferences sp;
     private final int defSeed;
 
@@ -47,9 +49,22 @@ final class Prefs {
     boolean grid3() { return sp.getBoolean("grid3", false); }
     void grid3(boolean v) { sp.edit().putBoolean("grid3", v).apply(); }
 
-    /** true — однотонные иконки Material You, false — оригинальные. */
-    boolean themedIcons() { return sp.getBoolean("themed_icons", true); }
-    void themedIcons(boolean v) { sp.edit().putBoolean("themed_icons", v).apply(); }
+    /** Material You, цветные значки на подложке или нетронутые значки Android. */
+    int iconStyle() {
+        if (!sp.contains("icon_style")) {
+            return sp.getBoolean("themed_icons", true) ? ICONS_THEMED : ICONS_ORIGINAL;
+        }
+        int v = sp.getInt("icon_style", ICONS_THEMED);
+        return v < ICONS_THEMED || v > ICONS_ANDROID ? ICONS_THEMED : v;
+    }
+    void iconStyle(int v) { sp.edit().putInt("icon_style", v).apply(); }
+
+    /** Форма подложки и маски значков (не применяется в режиме «Как в Android»). */
+    int iconShape() {
+        int v = sp.getInt("icon_shape", IconShape.CIRCLE);
+        return v < IconShape.CIRCLE || v > IconShape.TEARDROP ? IconShape.CIRCLE : v;
+    }
+    void iconShape(int v) { sp.edit().putInt("icon_shape", v).apply(); }
 
     /** Размер шрифта лаунчера: индекс в LauncherActivity.FONT_SCALES (1 — обычный). */
     int fontLevel() {
